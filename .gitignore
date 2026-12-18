@@ -1,0 +1,16 @@
+# Maven build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets (NEVER commit real passwords!)
+**/application-local.yml
+
+# JMeter benchmark outputs
+benchmark/results/

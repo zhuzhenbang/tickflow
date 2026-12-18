@@ -1,0 +1,25 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: tickflow-gateway
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 1
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    gateway:
+      routes:
+        - id: tickflow-ticket-route
+          uri: lb://tickflow-ticket
+          predicates:
+            - Path=/api/tickets/**
+        - id: tickflow-order-route
+          uri: lb://tickflow-order
+          predicates:
+            - Path=/api/orders/**
