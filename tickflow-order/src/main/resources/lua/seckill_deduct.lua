@@ -1,15 +1,22 @@
--- TODO (Day 2 - 独立手写 #2) 高并发抢票：Redis 原子预扣减库存 + 一人限购一单
---
--- 输入参数约定：
---   KEYS[1] : 票务剩余库存 Key（String 类型，例如 tickflow:ticket:stock:1）
---   KEYS[2] : 已购用户集合 Key（Set 类型，例如 tickflow:ticket:bought:1）
---   ARGV[1] : 当前下单用户的 userId（字符串形式）
---
--- 你需要按顺序原子完成以下判断与操作，并严格遵守返回值约定：
---   1. 若库存 Key（KEYS[1]）不存在，说明库存尚未预热，直接返回 -1
---   2. 若用户 ARGV[1] 已经在已购集合 KEYS[2] 中，说明重复抢购，直接返回 -2
---   3. 读取当前库存并转为数字，若库存 <= 0，说明已售罄，直接返回 0
---   4. 否则将库存减 1，并将用户加入已购集合 KEYS[2]，最后返回 1（资格锁定成功）
---
--- 请在下方删掉占位 return 并写出你的 Lua 脚本：
-return -1
+-- 高并发抢票：Redis 原子预扣减库存 + 一人限购一单
+-- KEYS[1] : 票务剩余库存 Key（String）
+-- KEYS[2] : 已购用户集合 Key（Set）
+-- ARGV[1] : 当前下单用户 userId
+-- 返回码  : -1 未预热 | -2 重复抢购 | 0 已售罄 | 1 扣减成功
+local ticketKey = KEYS[1]
+local userKey = KEYS[2]
+local userId = ARGV[1]
+
+if redis.call('EXISTS', ticketKey) == 0 then
+    return -1
+end
+if redis.call('SISMEMBER', userKey, userId) == 1 then
+    return -2
+end
+local stock = tonumber(redis.call('GET', ticketKey))
+if not stock or stock <= 0 then
+    return 0
+end
+redis.call('DECR', ticketKey)
+redis.call('SADD', userKey, userId)
+return 1
