@@ -72,4 +72,9 @@ public class TicketController {
     public Result<Boolean> restoreDbStock(@PathVariable("ticketId") Long ticketId) {
         return Result.success(ticketService.restoreDbStock(ticketId));
     }
+
+    @PostMapping("/internal/{ticketId}/reset")
+    public Result<Integer> resetAndPreheat(@PathVariable("ticketId") Long ticketId) {
+        return Result.success(ticketService.resetAndPreheat(ticketId));
+    }
 }

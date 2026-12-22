@@ -21,4 +21,7 @@ public interface TicketFeignClient {
 
     @PostMapping("/api/tickets/internal/{ticketId}/restore")
     Result<Boolean> restoreDbStock(@PathVariable("ticketId") Long ticketId);
+
+    @PostMapping("/api/tickets/internal/{ticketId}/reset")
+    Result<Integer> resetAndPreheat(@PathVariable("ticketId") Long ticketId);
 }

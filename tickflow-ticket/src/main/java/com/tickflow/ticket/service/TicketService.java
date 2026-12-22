@@ -14,4 +14,6 @@ public interface TicketService {
     boolean deductDbStock(Long ticketId);
 
     boolean restoreDbStock(Long ticketId);
+
+    Integer resetAndPreheat(Long ticketId);
 }

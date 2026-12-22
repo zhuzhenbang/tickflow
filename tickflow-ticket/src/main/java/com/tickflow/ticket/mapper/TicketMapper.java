@@ -18,4 +18,10 @@ public interface TicketMapper extends BaseMapper<TicketDO> {
      */
     @Update("update t_ticket set available_stock = available_stock + 1 where id = #{ticketId} and available_stock < total_stock")
     int restoreStock(@Param("ticketId") Long ticketId);
+
+    /**
+     * 压测重置：将可用库存恢复为初始总库存
+     */
+    @Update("update t_ticket set available_stock = total_stock where id = #{ticketId}")
+    int resetStockToFull(@Param("ticketId") Long ticketId);
 }

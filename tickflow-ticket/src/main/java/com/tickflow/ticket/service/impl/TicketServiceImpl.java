@@ -64,4 +64,10 @@ public class TicketServiceImpl implements TicketService {
         log.info("【DB 回补库存】ticketId={}, affectedRows={}", ticketId, rows);
         return rows > 0;
     }
+
+    @Override
+    public Integer resetAndPreheat(Long ticketId) {
+        ticketMapper.resetStockToFull(ticketId);
+        return preheatStock(ticketId);
+    }
 }
