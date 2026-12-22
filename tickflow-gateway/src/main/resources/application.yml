@@ -13,7 +13,12 @@ spring:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+        ip: 127.0.0.1
     gateway:
+      httpclient:
+        pool:
+          max-idle-time: 15s
+          eviction-interval: 10s
       routes:
         - id: tickflow-ticket-route
           uri: lb://tickflow-ticket
@@ -23,3 +28,7 @@ spring:
           uri: lb://tickflow-order
           predicates:
             - Path=/api/orders/**
+
+logging:
+  charset:
+    console: UTF-8

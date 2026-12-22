@@ -41,44 +41,33 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        // TODO (Day 1 - 请你亲手实现) 网关统一鉴权与透传核心逻辑（注意 Gateway 是 WebFlux 非阻塞模型，严禁调用
-        // .block()）：
-        // 1. 获取请求路径：String path = exchange.getRequest().getURI().getPath();
-        // 若 WHITE_LIST 中存在任意前缀匹配（WHITE_LIST.stream().anyMatch(path::startsWith)），直接
-        // return chain.filter(exchange);
-        //
+        // 1. 白名单路径直接放行
         String path = exchange.getRequest().getURI().getPath();
         if (WHITE_LIST.stream().anyMatch(path::startsWith)) {
             return chain.filter(exchange);
         }
-        // 2. 提取 Authorization 请求头：
-        // String authHeader =
-        // exchange.getRequest().getHeaders().getFirst("Authorization");
-        // 若为空或不以 "Bearer " 开头，直接 return unauthorized(exchange, "未登录或缺少 Bearer Token");
-        // 截取 token：String token = authHeader.substring("Bearer ".length()).trim();
-        //
+
+        // 2. 提取并校验 Bearer Token
         String authHeader = exchange.getRequest().getHeaders().getFirst("Authorization");
         if (StrUtil.isBlank(authHeader) || !authHeader.startsWith("Bearer ")) {
             return unauthorized(exchange, "未登录或缺少 Bearer Token");
         }
         String token = authHeader.substring("Bearer ".length()).trim();
 
-        // 3. 调用 JwtUtil.parseAndVerify(token) 解析并验签：
-        // JwtUserInfo userInfo = JwtUtil.parseAndVerify(token);
+        // 3. 验签并检查过期时间
         JwtUserInfo userInfo = JwtUtil.parseAndVerify(token);
-        // 若 userInfo == null，直接 return unauthorized(exchange, "Token 无效或已过期");
-        //
         if (userInfo == null) {
             return unauthorized(exchange, "Token 无效或已过期");
         }
-        // 4. 查询 Redis 黑名单（响应式非阻塞校验）：
+
+        // 4. 响应式非阻塞查询 Redis 黑名单
         String blacklistKey = String.format(RedisKeyConstant.JWT_BLACKLIST_KEY, userInfo.getJti());
         return reactiveStringRedisTemplate.hasKey(blacklistKey)
                 .flatMap(isBlacklisted -> {
                     if (Boolean.TRUE.equals(isBlacklisted)) {
                         return unauthorized(exchange, "Token 已注销失效，请重新登录");
                     }
-                    // 5. 鉴权通过：向请求头注入 X-User-Id 和 X-Username 透传给下游微服务
+                    // 5. 鉴权通过：清理同名伪造头后向请求头注入身份信息透传给下游微服务
                     ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                             .headers(h -> {
                                 h.remove(HeaderConstant.USER_ID);

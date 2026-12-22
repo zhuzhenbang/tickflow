@@ -1,5 +1,11 @@
 server:
   port: 8092
+  tomcat:
+    keep-alive-timeout: 30s
+  servlet:
+    encoding:
+      charset: UTF-8
+      force-response: true
 
 spring:
   application:
@@ -11,6 +17,8 @@ spring:
     url: jdbc:mysql://127.0.0.1:3306/tickflow?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
     username: root
     password: ${MYSQL_PASSWORD:root}
+    hikari:
+      maximum-pool-size: 50
   data:
     redis:
       host: 127.0.0.1
@@ -20,6 +28,7 @@ spring:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+        ip: 127.0.0.1
 
 mybatis-plus:
   configuration:
@@ -30,6 +39,16 @@ rocketmq:
   producer:
     group: tickflow-order-producer-group
     send-message-timeout: 3000
+
+tickflow:
+  order:
+    # RocketMQ 4.x 延迟等级：1=1s, 2=5s, 3=10s, 4=30s, 5=1m ... 14=10m, 15=20m
+    # 本地联调默认 4（30秒）方便肉眼观测自动关单，生产环境改为 14 或 15
+    close-delay-level: 4
+  ai:
+    base-url: https://api.deepseek.com
+    api-key: ${AI_API_KEY:}
+    model: deepseek-chat
 
 logging:
   charset:
