@@ -1,6 +1,7 @@
 package com.tickflow.order.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tickflow.common.dto.TicketInfoDTO;
@@ -8,6 +9,7 @@ import com.tickflow.common.result.Result;
 import com.tickflow.order.entity.TicketOrderDO;
 import com.tickflow.order.feign.TicketFeignClient;
 import com.tickflow.order.mapper.TicketOrderMapper;
+import com.tickflow.order.mq.OrderCloseDelayProducer;
 import com.tickflow.order.redis.SeckillStockLuaExecutor;
 import com.tickflow.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class OrderServiceImpl implements OrderService {
     private final SeckillStockLuaExecutor seckillStockLuaExecutor;
     private final TicketFeignClient ticketFeignClient;
     private final TicketOrderMapper ticketOrderMapper;
+    private final OrderCloseDelayProducer orderCloseDelayProducer;
 
     /**
      * 高并发抢票下单：Redis Lua 原子预扣减 -> OpenFeign 扣减 DB 库存 -> 订单落库 -> 异常补偿回滚
@@ -73,6 +76,14 @@ public class OrderServiceImpl implements OrderService {
             ticketOrderDO.setUserId(userId);
             ticketOrderDO.setTicketId(ticketId);
             ticketOrderMapper.insert(ticketOrderDO);
+
+            // 订单落库后投递延迟关单消息（独立 try-catch 降级，避免 MQ 抖动误回滚已创建订单）
+            try {
+                orderCloseDelayProducer.sendDelayCloseMessage(ticketOrderDO.getOrderNo(), userId, ticketId);
+            } catch (Exception e) {
+                log.error("发送延迟关单消息失败，需人工/定时任务对账：orderNo={}, userId={}, ticketId={}", ticketOrderDO.getOrderNo(),
+                        userId, ticketId, e);
+            }
             return ticketOrderDO;
         } catch (Exception e) {
             try {
@@ -88,6 +99,23 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             throw e;
+        }
+    }
+
+    /**
+     * 订单支付（状态机 CAS：0 -> 1，与超时自动关单严格互斥）
+     */
+    @Override
+    public void payOrder(Long userId, String orderNo) {
+        if (userId == null || StrUtil.isBlank(orderNo)) {
+            throw new IllegalArgumentException("传入的参数不合格");
+        }
+        int influencedRows = ticketOrderMapper.markOrderPaid(orderNo, userId);
+        if (influencedRows == 0) {
+            throw new IllegalStateException("订单不存在、非本人订单、已支付或已超时关闭");
+        }
+        if (influencedRows == 1) {
+            log.info("订单支付成功, orderNo={}, userId={}", orderNo, userId);
         }
     }
 
