@@ -8,5 +8,7 @@ public interface OrderService {
 
     TicketOrderDO seckillCreateOrder(Long userId, Long ticketId);
 
+    void payOrder(Long userId, String orderNo);
+
     List<TicketOrderDO> listMyOrders(Long userId);
 }

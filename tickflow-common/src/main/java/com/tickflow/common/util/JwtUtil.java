@@ -32,18 +32,6 @@ public final class JwtUtil {
      * 签发带 jti 唯一标识的 JWT Token
      */
     public static String generateToken(Long userId, String username) {
-        // TODO (Day 1 - 请你亲手实现) 1. 生成 JWT Token：
-        // - 生成唯一 jti：String jti = IdUtil.fastSimpleUUID();
-        // - 计算过期时间：Date expireAt = new Date(System.currentTimeMillis() + EXPIRE_SECONDS
-        // * 1000L);
-        // - 使用 Hutool JWT 链式构建并签名返回：
-        // return JWT.create()
-        // .setPayload("userId", userId)
-        // .setPayload("username", username)
-        // .setPayload("jti", jti)
-        // .setExpiresAt(expireAt)
-        // .setSigner(JWTSignerUtil.hs256(SECRET))
-        // .sign();
         String jti = IdUtil.fastSimpleUUID();
         Date expireAt = new Date(System.currentTimeMillis() + EXPIRE_SECONDS * 1000L);
         return JWT.create()
@@ -59,18 +47,6 @@ public final class JwtUtil {
      * 校验 JWT 签名及是否过期，合法则返回 JwtUserInfo，任何异常/过期/非法均返回 null
      */
     public static JwtUserInfo parseAndVerify(String token) {
-        // TODO (Day 1 - 请你亲手实现) 2. 验签 + 校验过期时间 + 解析载荷：
-        // - 若 StrUtil.isBlank(token) 直接返回 null
-        // - 用 try-catch 包裹以下逻辑（任意异常直接返回 null）：
-        // 1) JWT jwt = JWTUtil.parseToken(token);
-        // 2) 验签：if (!jwt.setSigner(JWTSignerUtil.hs256(SECRET)).verify()) { return
-        // null; }
-        // 3) 校验是否过期：jwt.validate(0);（过期会自动抛 ValidateException）
-        // 4) 读取载荷构造 JwtUserInfo 返回：
-        // - userId: Long.valueOf(jwt.getPayload("userId").toString())
-        // - username: String.valueOf(jwt.getPayload("username"))
-        // - jti: String.valueOf(jwt.getPayload("jti"))
-        // - expireAtSeconds: Long.parseLong(jwt.getPayload("exp").toString())
         if (StrUtil.isBlank(token)) {
             return null;
         }
